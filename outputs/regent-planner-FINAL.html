@@ -1,1 +1,237 @@
-v1.2 MOBILE (рабочая версия)
+<!--
+=====================================================================
+🎓 РЕГЕНТ-Н ПЛАНИРОВЩИК v1.2 MOBILE
+=====================================================================
+ТЕРМИНОЛОГИЯ: «эскалация» → «происшествие» (по решению заказчика)
+МОБИЛЬНАЯ ВЕРСИЯ: адаптив, safe-area, тач-цели, скролл-меню
+СОХРАНИТЬ: Блокнот → Сохранить как → regent-planner.html → UTF-8
+ТРЕБУЕТСЯ ИНТЕРНЕТ (стили/иконки с CDN). Нет сети — красная плашка.
+🔧 МЕТКИ: [ЦВЕТА] [НАЗВАНИЕ] [ЦИФРЫ]
+=====================================================================
+-->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#16213e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Планировщик ООО РЕГЕНТ-Н | v1.2 MOBILE</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script>
+/* [ЦВЕТА] */
+tailwind.config={theme:{extend:{colors:{regent:{dark:'#1a1a2e',navy:'#16213e',blue:'#0f3460',accent:'#e94560',gold:'#f0a500',success:'#00b894',warning:'#fdcb6e',info:'#74b9ff'}}}}};
+</script>
+<style>
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Segoe UI',system-ui,sans-serif;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+.glass{background:rgba(255,255,255,0.05);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.1)}
+.card-hover{transition:all .3s ease}
+.pulse-dot{animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.tab-active{border-bottom:3px solid #e94560;color:#e94560}
+.nav-scroll{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
+.nav-scroll::-webkit-scrollbar{display:none}
+.scrollbar-thin::-webkit-scrollbar{width:5px}
+.scrollbar-thin::-webkit-scrollbar-thumb{background:rgba(233,69,96,0.5);border-radius:3px}
+#cdn-fail{display:none;position:fixed;top:0;left:0;right:0;z-index:999;background:#b91c1c;color:#fff;padding:10px 14px;font-size:13px;text-align:center}
+@media(max-width:640px){.glass{border-radius:12px}}
+</style>
+</head>
+<body class="bg-regent-dark text-white min-h-screen">
+
+<div id="cdn-fail"><i class="fas fa-exclamation-triangle mr-2"></i>Нет интернета — стили не загрузились. Подключите сеть и обновите (F5).</div>
+
+<!-- ЛИПКИЙ БЛОК: ШАПКА + МЕНЮ -->
+<div class="sticky top-0 z-50">
+  <header class="bg-regent-navy border-b border-regent-blue/50">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 bg-regent-accent rounded-lg flex items-center justify-center flex-shrink-0"><i class="fas fa-industry text-white text-sm sm:text-base"></i></div>
+        <div class="min-w-0">
+          <!-- [НАЗВАНИЕ] -->
+          <h1 class="text-base sm:text-lg font-bold truncate">РЕГЕНТ-Н Планировщик</h1>
+          <p class="text-[10px] sm:text-xs text-gray-400">Ульяновск • v1.2 MOBILE</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 sm:gap-4 flex-shrink-0">
+        <div class="hidden md:flex items-center gap-2 text-sm"><span class="pulse-dot w-2 h-2 bg-green-400 rounded-full inline-block"></span><span class="text-gray-300">Система активна</span></div>
+        <div class="hidden lg:block text-sm text-gray-400" id="current-time"></div>
+        <div class="flex items-center gap-1.5 sm:gap-2 bg-regent-blue/50 px-2.5 sm:px-3 py-1 rounded-full"><i class="fas fa-user-tie text-regent-gold text-xs sm:text-sm"></i><span class="text-xs sm:text-sm font-medium">ГД</span><span class="hidden sm:inline text-sm">иректор</span></div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="bg-regent-navy/95 backdrop-blur border-b border-regent-blue/30">
+    <div class="max-w-7xl mx-auto px-2 flex gap-0.5 overflow-x-auto nav-scroll">
+      <button onclick="switchTab('dashboard')" class="tab-btn tab-active flex-shrink-0 px-3.5 sm:px-4 py-3 text-sm font-medium whitespace-nowrap" data-tab="dashboard"><i class="fas fa-chart-line mr-1.5"></i>Дашборд</button>
+      <button onclick="switchTab('production')" class="tab-btn flex-shrink-0 px-3.5 sm:px-4 py-3 text-sm font-medium text-gray-400 whitespace-nowrap" data-tab="production"><i class="fas fa-cogs mr-1.5"></i>Производство</button>
+      <button onclick="switchTab('retail')" class="tab-btn flex-shrink-0 px-3.5 sm:px-4 py-3 text-sm font-medium text-gray-400 whitespace-nowrap" data-tab="retail"><i class="fas fa-store mr-1.5"></i>Розница (УАЗ)</button>
+      <button onclick="switchTab('online')" class="tab-btn flex-shrink-0 px-3.5 sm:px-4 py-3 text-sm font-medium text-gray-400 whitespace-nowrap" data-tab="online"><i class="fas fa-globe mr-1.5"></i>Интернет-магазин</button>
+      <button onclick="switchTab('loops')" class="tab-btn flex-shrink-0 px-3.5 sm:px-4 py-3 text-sm font-medium text-gray-400 whitespace-nowrap" data-tab="loops"><i class="fas fa-sync-alt mr-1.5"></i>14 Контуров</button>
+      <button onclick="switchTab('memory')" class="tab-btn flex-shrink-0 px-3.5 sm:px-4 py-3 text-sm font-medium text-gray-400 whitespace-nowrap" data-tab="memory"><i class="fas fa-brain mr-1.5"></i>Память</button>
+      <button onclick="switchTab('incidents')" class="tab-btn flex-shrink-0 px-3.5 sm:px-4 py-3 text-sm font-medium text-gray-400 whitespace-nowrap" data-tab="incidents"><i class="fas fa-broadcast-tower mr-1.5"></i>Происшествия</button>
+    </div>
+  </nav>
+</div>
+
+<main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
+
+<!-- ================= ДАШБОРД ================= -->
+<div id="tab-dashboard" class="tab-content">
+  <!-- [ЦИФРЫ] KPI: на телефоне 2 колонки -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
+    <div class="glass rounded-xl p-3 sm:p-4 card-hover">
+      <div class="flex items-center justify-between mb-1 sm:mb-2"><span class="text-[10px] sm:text-xs text-gray-400 uppercase">Выручка (месяц)</span><i class="fas fa-ruble-sign text-regent-gold text-xs sm:text-base"></i></div>
+      <div class="text-xl sm:text-2xl font-bold break-words">4.2M ₽</div>
+      <div class="flex items-center gap-1 mt-1"><i class="fas fa-arrow-up text-green-400 text-xs"></i><span class="text-green-400 text-[10px] sm:text-xs">+12% к плану</span></div>
+    </div>
+    <div class="glass rounded-xl p-3 sm:p-4 card-hover">
+      <div class="flex items-center justify-between mb-1 sm:mb-2"><span class="text-[10px] sm:text-xs text-gray-400 uppercase">Задачи в работе</span><i class="fas fa-tasks text-regent-accent text-xs sm:text-base"></i></div>
+      <div class="text-xl sm:text-2xl font-bold">47</div>
+      <div class="text-[10px] sm:text-xs text-yellow-400 mt-1">12 требуют внимания</div>
+    </div>
+    <div class="glass rounded-xl p-3 sm:p-4 card-hover">
+      <div class="flex items-center justify-between mb-1 sm:mb-2"><span class="text-[10px] sm:text-xs text-gray-400 uppercase">Контуры активны</span><i class="fas fa-sync-alt text-regent-info text-xs sm:text-base"></i></div>
+      <div class="text-xl sm:text-2xl font-bold">14/14</div>
+      <div class="text-[10px] sm:text-xs text-green-400 mt-1">Все в норме</div>
+    </div>
+    <div class="glass rounded-xl p-3 sm:p-4 card-hover">
+      <div class="flex items-center justify-between mb-1 sm:mb-2"><span class="text-[10px] sm:text-xs text-gray-400 uppercase">Происшествия</span><i class="fas fa-exclamation-circle text-regent-warning text-xs sm:text-base"></i></div>
+      <div class="text-xl sm:text-2xl font-bold">3</div>
+      <div class="text-[10px] sm:text-xs text-red-400 mt-1">2 на контроле ГД</div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6">
+    <div class="glass rounded-xl p-4 sm:p-5 card-hover">
+      <div class="flex items-center gap-3 mb-4"><div class="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center"><i class="fas fa-industry text-blue-400"></i></div><div><h3 class="font-bold text-sm sm:text-base">Производство</h3><p class="text-xs text-gray-400">Арматура для радиаторов</p></div></div>
+      <div class="space-y-3">
+        <div class="flex justify-between text-sm"><span class="text-gray-300">Выпуск (мес)</span><span class="font-medium">12,400 шт</span></div>
+        <div class="flex justify-between text-sm"><span class="text-gray-300">Загрузка станков</span><span class="font-medium">87%</span></div>
+        <div class="flex justify-between text-sm"><span class="text-gray-300">Брак</span><span class="font-medium text-green-400">1.2%</span></div>
+        <div class="w-full bg-gray-700 rounded-full h-2"><div class="bg-blue-400 h-2 rounded-full" style="width:87%"></div></div>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-4 sm:p-5 card-hover">
+      <div class="flex items-center gap-3 mb-4"><div class="w-10 h-10 bg-green-500/20 rounded-lg flex items-center justify-center"><i class="fas fa-store text-green-400"></i></div><div><h3 class="font-bold text-sm sm:text-base">Розница УАЗ</h3><p class="text-xs text-gray-400">Магазин запчастей</p></div></div>
+      <div class="space-y-3">
+        <div class="flex justify-between text-sm"><span class="text-gray-300">Трафик (день)</span><span class="font-medium">45 чел</span></div>
+        <div class="flex justify-between text-sm"><span class="text-gray-300">Средний чек</span><span class="font-medium">3,200 ₽</span></div>
+        <div class="flex justify-between text-sm"><span class="text-gray-300">Конверсия</span><span class="font-medium text-yellow-400">62%</span></div>
+        <div class="w-full bg-gray-700 rounded-full h-2"><div class="bg-green-400 h-2 rounded-full" style="width:62%"></div></div>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-4 sm:p-5 card-hover">
+      <div class="flex items-center gap-3 mb-4"><div class="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center"><i class="fas fa-globe text-purple-400"></i></div><div><h3 class="font-bold text-sm sm:text-base">Интернет-магазин</h3><p class="text-xs text-gray-400">Опт для УАЗиков</p></div></div>
+      <div class="space-y-3">
+        <div class="flex justify-between text-sm"><span class="text-gray-300">Заказы (день)</span><span class="font-medium">23</span></div>
+        <div class="flex justify-between text-sm"><span class="text-gray-300">Средний чек</span><span class="font-medium">18,500 ₽</span></div>
+        <div class="flex justify-between text-sm"><span class="text-gray-300">LTV клиентов</span><span class="font-medium text-green-400">4.2 мес</span></div>
+        <div class="w-full bg-gray-700 rounded-full h-2"><div class="bg-purple-400 h-2 rounded-full" style="width:73%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+    <div class="glass rounded-xl p-4 sm:p-5">
+      <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+        <h3 class="text-base sm:text-lg font-bold"><i class="fas fa-sitemap mr-2 text-regent-gold"></i>Каскадное делегирование</h3>
+        <span class="text-[10px] sm:text-xs bg-regent-accent/20 text-regent-accent px-2 py-1 rounded-full">Право остановки: АКТИВНО</span>
+      </div>
+      <div class="space-y-2">
+        <div class="bg-regent-blue/30 rounded-lg p-3 border border-regent-gold/30"><div class="text-xs text-regent-gold mb-1">УРОВЕНЬ 1</div><div class="font-bold text-sm">Генеральный директор</div><div class="text-xs text-gray-400 mt-1">Стратегия, бюджет, происшествия L3</div><div class="mt-2 text-xs text-green-400"><i class="fas fa-check mr-1"></i>Доступен</div></div>
+        <div class="bg-regent-blue/20 rounded-lg p-3"><div class="text-xs text-gray-400 mb-1">УРОВЕНЬ 2</div><div class="font-bold text-sm">Директора направлений</div><div class="text-xs text-gray-400 mt-1">Производство, Розница, E-com</div><div class="mt-2 text-xs text-green-400"><i class="fas fa-check mr-1"></i>3/3 в работе</div></div>
+        <div class="bg-regent-blue/10 rounded-lg p-3"><div class="text-xs text-gray-400 mb-1">УРОВЕНЬ 3</div><div class="font-bold text-sm">Начальники цехов / менеджеры</div><div class="text-xs text-gray-400 mt-1">Операционное управление</div><div class="mt-2 text-xs text-yellow-400"><i class="fas fa-exclamation mr-1"></i>1 в отпуске</div></div>
+        <div class="bg-regent-blue/5 rounded-lg p-3"><div class="text-xs text-gray-400 mb-1">УРОВЕНЬ 4</div><div class="font-bold text-sm">Исполнители</div><div class="text-xs text-gray-400 mt-1">Станочники, продавцы, курьеры</div><div class="mt-2 text-xs text-green-400"><i class="fas fa-check mr-1"></i>18/20 на смене</div></div>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-4 sm:p-5">
+      <h3 class="text-base sm:text-lg font-bold mb-4"><i class="fas fa-history mr-2 text-regent-info"></i>Лента активности</h3>
+      <div class="space-y-3 max-h-96 overflow-y-auto scrollbar-thin">
+        <div class="flex items-start gap-3 p-2 rounded hover:bg-white/5"><div class="w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-check text-green-400 text-xs"></i></div><div class="min-w-0"><p class="text-sm break-words">Партия арматуры #2847 выпущена (1,200 шт)</p><p class="text-xs text-gray-500">Цех №2 • 14:32</p></div></div>
+        <div class="flex items-start gap-3 p-2 rounded hover:bg-white/5"><div class="w-8 h-8 bg-yellow-500/20 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-exclamation text-yellow-400 text-xs"></i></div><div class="min-w-0"><p class="text-sm break-words">Склад УАЗ: остаток помпы 3160-1308010 менее 5 шт</p><p class="text-xs text-gray-500">Розница • 13:15 • Происшествие L2 (автофиксация)</p></div></div>
+        <div class="flex items-start gap-3 p-2 rounded hover:bg-white/5"><div class="w-8 h-8 bg-purple-500/20 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-shopping-cart text-purple-400 text-xs"></i></div><div class="min-w-0"><p class="text-sm break-words">Опт-заказ #1094: 50 шт термостатов → доставка СДЭК</p><p class="text-xs text-gray-500">Интернет-магазин • 12:47</p></div></div>
+        <div class="flex items-start gap-3 p-2 rounded hover:bg-white/5"><div class="w-8 h-8 bg-red-500/20 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-stop text-red-400 text-xs"></i></div><div class="min-w-0"><p class="text-sm break-words">Оператор Сидоров А.П. активировал право остановки — станок #4 вибрирует</p><p class="text-xs text-gray-500">Производство • 11:20 • Происшествие L2→L3</p></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ПРОИЗВОДСТВО ================= -->
+<div id="tab-production" class="tab-content hidden">
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+    <div class="glass rounded-xl p-4 sm:p-5">
+      <h3 class="text-base sm:text-lg font-bold mb-4"><i class="fas fa-calendar-check mr-2 text-blue-400"></i>План производства (август)</h3>
+      <div class="space-y-3">
+        <div class="flex items-center justify-between p-3 bg-white/5 rounded-lg gap-2"><div class="min-w-0"><div class="font-medium text-sm break-words">Кран Маевского Ду15</div><div class="text-xs text-gray-400">Партия #П-2851</div></div><div class="text-right flex-shrink-0"><div class="text-sm font-bold">3,000 шт</div><div class="text-xs text-green-400">Выполнено 92%</div></div></div>
+        <div class="flex items-center justify-between p-3 bg-white/5 rounded-lg gap-2"><div class="min-w-0"><div class="font-medium text-sm break-words">Клапан запорный Ду20</div><div class="text-xs text-gray-400">Партия #П-2852</div></div><div class="text-right flex-shrink-0"><div class="text-sm font-bold">2,500 шт</div><div class="text-xs text-yellow-400">Выполнено 65%</div></div></div>
+        <div class="flex items-center justify-between p-3 bg-white/5 rounded-lg gap-2"><div class="min-w-0"><div class="font-medium text-sm break-words">Вентиль угловой Ду25</div><div class="text-xs text-gray-400">Партия #П-2853</div></div><div class="text-right flex-shrink-0"><div class="text-sm font-bold">1,800 шт</div><div class="text-xs text-gray-400">В очереди</div></div></div>
+        <div class="flex items-center justify-between p-3 bg-white/5 rounded-lg gap-2"><div class="min-w-0"><div class="font-medium text-sm break-words">Футорка хромированная</div><div class="text-xs text-gray-400">Партия #П-2854</div></div><div class="text-right flex-shrink-0"><div class="text-sm font-bold">4,000 шт</div><div class="text-xs text-gray-400">Планируется 19.08</div></div></div>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-4 sm:p-5">
+      <h3 class="text-base sm:text-lg font-bold mb-4"><i class="fas fa-tools mr-2 text-yellow-400"></i>Статус оборудования</h3>
+      <div class="space-y-3">
+        <div class="p-3 bg-white/5 rounded-lg"><div class="flex items-center justify-between mb-2 gap-2"><span class="text-sm font-medium">Токарный станок #1</span><span class="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full flex-shrink-0">Работает</span></div><div class="text-xs text-gray-400">Оператор: Иванов В.К. | Загрузка: 94%</div></div>
+        <div class="p-3 bg-white/5 rounded-lg"><div class="flex items-center justify-between mb-2 gap-2"><span class="text-sm font-medium">Токарный станок #2</span><span class="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full flex-shrink-0">Работает</span></div><div class="text-xs text-gray-400">Оператор: Петров С.А. | Загрузка: 88%</div></div>
+        <div class="p-3 bg-white/5 rounded-lg"><div class="flex items-center justify-between mb-2 gap-2"><span class="text-sm font-medium">Фрезерный станок #3</span><span class="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full flex-shrink-0">Работает</span></div><div class="text-xs text-gray-400">Оператор: Козлов Д.М. | Загрузка: 76%</div></div>
+        <div class="p-3 bg-red-500/10 border border-red-500/30 rounded-lg"><div class="flex items-center justify-between mb-2 gap-2"><span class="text-sm font-medium">Токарный станок #4</span><span class="text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full pulse-dot flex-shrink-0"><i class="fas fa-stop mr-1"></i>ОСТАНОВЛЕН</span></div><div class="text-xs text-red-300 break-words">Право остановки: Сидоров А.П. | Причина: вибрация шпинделя</div><div class="text-xs text-yellow-400 mt-1">Ожидает механика (ETA: 15:30)</div></div>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-4 sm:p-5 lg:col-span-2">
+      <h3 class="text-base sm:text-lg font-bold mb-4"><i class="fas fa-chart-bar mr-2 text-regent-gold"></i>KPI производства</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4">
+        <div class="text-center p-3 bg-white/5 rounded-lg"><div class="text-xl sm:text-2xl font-bold text-blue-400">87%</div><div class="text-xs text-gray-400 mt-1">Загрузка</div></div>
+        <div class="text-center p-3 bg-white/5 rounded-lg"><div class="text-xl sm:text-2xl font-bold text-green-400">1.2%</div><div class="text-xs text-gray-400 mt-1">Брак</div></div>
+        <div class="text-center p-3 bg-white/5 rounded-lg"><div class="text-xl sm:text-2xl font-bold text-yellow-400">2.1ч</div><div class="text-xs text-gray-400 mt-1">Ср. простой</div></div>
+        <div class="text-center p-3 bg-white/5 rounded-lg"><div class="text-xl sm:text-2xl font-bold text-purple-400">96%</div><div class="text-xs text-gray-400 mt-1">OTIF</div></div>
+        <div class="text-center p-3 bg-white/5 rounded-lg"><div class="text-xl sm:text-2xl font-bold text-regent-accent">0</div><div class="text-xs text-gray-400 mt-1">Травматизм</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= РОЗНИЦА ================= -->
+<div id="tab-retail" class="tab-content hidden">
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+    <div class="glass rounded-xl p-4 sm:p-5">
+      <h3 class="text-base sm:text-lg font-bold mb-4"><i class="fas fa-chart-line mr-2 text-green-400"></i>Магазин сегодня</h3>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-white/5 p-3 rounded-lg text-center"><div class="text-xl font-bold">45</div><div class="text-xs text-gray-400">Покупателей</div></div>
+        <div class="bg-white/5 p-3 rounded-lg text-center"><div class="text-xl font-bold">144K ₽</div><div class="text-xs text-gray-400">Выручка</div></div>
+        <div class="bg-white/5 p-3 rounded-lg text-center"><div class="text-xl font-bold">28</div><div class="text-xs text-gray-400">Чеков</div></div>
+        <div class="bg-white/5 p-3 rounded-lg text-center"><div class="text-xl font-bold">5,140 ₽</div><div class="text-xs text-gray-400">Средний чек</div></div>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-4 sm:p-5">
+      <h3 class="text-base sm:text-lg font-bold mb-4"><i class="fas fa-fire mr-2 text-red-400"></i>Топ продаж УАЗ</h3>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between p-2 bg-white/5 rounded gap-2"><div class="flex items-center gap-2 min-w-0"><span class="text-regent-gold font-bold text-sm">1.</span><span class="text-sm break-words">Помпа УАЗ (3160-1308010)</span></div><span class="text-sm font-bold flex-shrink-0">12 шт</span></div>
+        <div class="flex items-center justify-between p-2 bg-white/5 rounded gap-2"><div class="flex items-center gap-2 min-w-0"><span class="text-gray-400 font-bold text-sm">2.</span><span class="text-sm break-words">Термостат УАЗ Патриот</span></div><span class="text-sm font-bold flex-shrink-0">9 шт</span></div>
+        <div class="flex items-center justify-between p-2 bg-white/5 rounded gap-2"><div class="flex items-center gap-2 min-w-0"><span class="text-gray-400 font-bold text-sm">3.</span><span class="text-sm break-words">Ремень генератора 6PK</span></div><span class="text-sm font-bold flex-shrink-0">7 шт</span></div>
+        <div class="flex items-center justify-between p-2 bg-white/5 rounded gap-2"><div class="flex items-center gap-2 min-w-0"><span class="text-gray-400 font-bold text-sm">4.</span><span class="text-sm break-words">Фильтр масляный УАЗ</span></div><span class="text-sm font-bold flex-shrink-0">6 шт</span></div>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-4 sm:p-5 lg:col-span-2">
+      <h3 class="text-base sm:text-lg font-bold mb-4"><i class="fas fa-box-open mr-2 text-yellow-400"></i>Низкие остатки — требуют заказа</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-red-500/10 border border-red-500/30 p-3 rounded-lg"><div class="text-sm font-medium">Помпа УАЗ 3160</div><div class="text-xs text-gray-400 mt-1">Остаток: 3 шт (мин: 10)</div><div class="text-xs text-red-400 mt-1"><i class="fas fa-exclamation-triangle mr-1"></i>Критический</div></div>
+        <div class="bg-yellow-500/10 border border-yellow-500/30 p-3 rounded-lg"><div class="text-sm font-medium">Ремень ГРМ ЗМЗ-409</div><div class="text-xs text-gray-400 mt-1">Остаток: 7 шт (мин: 15)</div><div class="text-xs text-yellow-400 mt-1"><i class="fas fa-exclamation-triangle mr-1"></i>Низкий</div></div>
+        <div class="bg-yellow-500/10 border border-yellow-500/30 p-3 rounded-lg"><div class="text-sm font-medium">Свечи NGK (УАЗ Патриот)</div><div class="text-xs text-gray-400 mt-1">Остаток: 8 шт (мин: 20)</div><div class="text-xs text-yellow-400 mt-1"><i class="fas fa-exclamation-triangle mr-1"></i>Низкий</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ИНТЕРНЕТ-МАГАЗИН ================= -->
+<div id="tab-online" class="tab-content hidden">
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+    <div class="glass rounded-xl p-4 sm:p-5">
+      <h3 class="text-base sm:text-lg font-bold mb-4"><i class="fas fa-shopping-bag mr-2 text-purple-400"></i>Заказы сегодня (опт)</h3>
+      <div class="space-y-2 max-h-96 overflow-y-auto scrollbar-thin">
+        <div class="p-3 bg-white/5 rounded-lg"><div class="flex justify-between items-start gap-2"><div class="min-w-0"><div class="text-sm font-medium break-words">#1094 — ООО «АвтоТрейд»</div><div class="text-xs text-gray-400">Термостат УАЗ ×50 шт</div></div><div class="text-right flex-shrink-0"><div class="text-sm font-bold">92,500 ₽</div><span class="text-xs bg-green-500/20 text-green-400 px-1.5 py-0.5 rounded">Собран</span></div></div></div>
+        <div class="p-3 bg-white/5 rounded-lg"><div class="flex justify-between items-start gap-
